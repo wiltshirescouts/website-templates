@@ -1,9 +1,22 @@
-import { CircleUser, LogIn, LogOut, SunMoon, UserRound } from "lucide-react";
+import { CircleUser, LogIn, LogOut, type LucideIcon, SunMoon, UserRound } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
 import { ColourModeControl } from "./ColourModeControl";
 
-export type AccountConfig =
-  | { variant: "signed-out"; signInHref: string }
+export interface AccountLink {
+  label: string;
+  href: string;
+  icon?: LucideIcon;
+}
+
+export type AccountConfig = {
+  /** Extra links, shown in their own section above the colour mode control. */
+  links?: AccountLink[];
+} & (
+  | {
+      variant: "signed-out";
+      /** Leave out for a menu with no sign-in button, for example when one of the `links` leads to a sign-in page. */
+      signInHref?: string;
+    }
   | {
       variant: "signed-in";
       name: string;
@@ -14,7 +27,8 @@ export type AccountConfig =
       signOutHref?: string;
       onSignOut?: () => void;
     }
-  | { variant: "colour-only" };
+  | { variant: "colour-only" }
+);
 
 const initials = (name: string) =>
   name
@@ -93,7 +107,7 @@ export function AccountMenu({ account }: { account: AccountConfig }) {
         )}
       </button>
       <div className="popover" id={id} ref={popover} role="dialog" aria-label={label} data-open={open}>
-        {account.variant === "signed-out" && (
+        {account.variant === "signed-out" && account.signInHref && (
           <Section>
             <p style={{ margin: "0 0 .75rem", fontWeight: 700 }}>You are not signed in</p>
             <a className="btn btn-primary" style={{ width: "100%" }} href={account.signInHref}>
@@ -131,6 +145,16 @@ export function AccountMenu({ account }: { account: AccountConfig }) {
               </Section>
             )}
           </>
+        )}
+        {account.links && account.links.length > 0 && (
+          <Section>
+            {account.links.map(({ label: text, href, icon: Icon }) => (
+              <a key={`${href} ${text}`} className="popover__link" href={href}>
+                {Icon && <Icon className="icon icon-md" aria-hidden="true" focusable="false" />}
+                {text}
+              </a>
+            ))}
+          </Section>
         )}
         <Section>
           <ColourModeControl />
